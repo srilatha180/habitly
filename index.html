@@ -1,11 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Habitly - Habit Tracker</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -20,7 +19,7 @@
 
     <main>
 
-       
+        
         <section class="quote-section">
             <div class="quote-card">
                 <h2>✨ Daily Motivation</h2>
@@ -29,26 +28,25 @@
             </div>
         </section>
 
-        
+       
         <section>
             <div class="summary">
-
-                <h2>Summary stats</h2>
+                <h2>Summary Stats</h2>
 
                 <div class="stats">
 
                     <div class="sum">
                         <h3 id="doneCount">0/0</h3>
-                        <p>Done today</p>
+                        <p>Done Today</p>
                     </div>
 
                     <div class="sum">
-                        <h3>12 days</h3>
-                        <p>Best streak</p>
+                        <h3 id="bestStreak">0 days</h3>
+                        <p>Best Streak 🔥</p>
                     </div>
 
                     <div class="sum">
-                        <h3>78%</h3>
+                        <h3 id="weeklyRate">0%</h3>
                         <p>This Week</p>
                     </div>
 
@@ -57,10 +55,17 @@
         </section>
 
        
+        <section class="weekly-section">
+            <h2>📊 Weekly Progress</h2>
+            <div id="weeklyChart" class="weekly-chart"></div>
+        </section>
+
+       
         <section class="habits">
 
-            <h2>My habits</h2>
+            <h2>My Habits</h2>
 
+           
             <div class="user m-3">
 
                 <h2>Add New Habit</h2>
@@ -74,14 +79,10 @@
                 <div class="emoji-container">
 
                     <button type="button" data-emoji="💧" class="emoji-btn">💧</button>
-
                     <button type="button" data-emoji="📚" class="emoji-btn">📚</button>
-
                     <button type="button" data-emoji="🏃" class="emoji-btn">🏃</button>
-
                     <button type="button" data-emoji="🧘" class="emoji-btn">🧘</button>
-
-                    <button type="button" data-emoji="🌱" class="emoji-btn">🌱</button>
+                    <button type="button" data-emoji="🌱" class="emoji-btn selected">🌱</button>
 
                 </div>
 
@@ -89,19 +90,34 @@
 
             </div>
 
-            <div class="habits-card" id="habitCard">
+           
+            <div class="filter-container">
+
+                <button class="filter-btn active" data-filter="all">
+                    All
+                </button>
+
+                <button class="filter-btn" data-filter="done">
+                    Done Today
+                </button>
+
+                <button class="filter-btn" data-filter="pending">
+                    Pending
+                </button>
+
             </div>
+
+            
+            <div class="habits-card" id="habitCard"></div>
 
         </section>
 
     </main>
 
     <footer>
-
         <div class="final">
             <p>Built with the CodGen Frontend Internship | codgen.in</p>
         </div>
-
     </footer>
 
     <script src="habitly.js"></script>

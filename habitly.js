@@ -1,6 +1,7 @@
 
 
-let defaultHabits = [
+
+const defaultHabits = [
     { id: 1, name: "Drink water", emoji: "💧", completedDates: [] },
     { id: 2, name: "Reading Books", emoji: "📚", completedDates: [] },
     { id: 3, name: "Exercise", emoji: "🏃", completedDates: [] },
@@ -8,21 +9,33 @@ let defaultHabits = [
     { id: 5, name: "Learn Coding", emoji: "🌱", completedDates: [] }
 ];
 
-
-
-
-let habits = defaultHabits;
+let habits = defaultHabits.map(habit => ({
+    ...habit,
+    completedDates: [...habit.completedDates]
+}));
 
 try {
 
-    let storedHabits = localStorage.getItem("habits");
+    const storedHabits = localStorage.getItem("habits");
 
     if (storedHabits !== null) {
 
-        let parsedHabits = JSON.parse(storedHabits);
+        const parsedHabits = JSON.parse(storedHabits);
 
-        if (Array.isArray(parsedHabits)) {
+        if (
+            Array.isArray(parsedHabits) &&
+            parsedHabits.every(habit =>
+                habit &&
+                Number.isFinite(Number(habit.id)) &&
+                typeof habit.name === "string" &&
+                typeof habit.emoji === "string" &&
+                Array.isArray(habit.completedDates) &&
+                habit.completedDates.every(date => typeof date === "string")
+            )
+        ) {
+
             habits = parsedHabits;
+
         }
 
     }
@@ -35,24 +48,51 @@ try {
 
 
 
-let habitCard = document.getElementById("habitCard");
 
-let myBtn = document.getElementById("myBtn");
+const habitCard = document.getElementById("habitCard");
 
-let newHabitInput = document.getElementById("newHabit");
+const myBtn = document.getElementById("myBtn");
 
-let doneCount = document.getElementById("doneCount");
+const newHabitInput = document.getElementById("newHabit");
+
+const doneCount = document.getElementById("doneCount");
+
+const bestStreak = document.getElementById("bestStreak");
+
+const weeklyRate = document.getElementById("weeklyRate");
+
+const weeklyChart = document.getElementById("weeklyChart");
+
+const filterButtons = document.querySelectorAll(".filter-btn");
+
+const emojiButtons = document.querySelectorAll(".emoji-btn");
+
+const quoteText = document.getElementById("quoteText");
+
+const quoteAuthor = document.getElementById("quoteAuthor");
 
 
 
 
-let today = new Date().toLocaleDateString("en-CA");
+function getDateString(daysAgo) {
+
+    const d = new Date();
+
+    d.setDate(d.getDate() - daysAgo);
+
+    return d.toLocaleDateString("en-CA");
+
+}
+
+const today = getDateString(0);
+
 
 document.getElementById("currentDate").textContent =
     new Date().toLocaleDateString("en-IN", {
         weekday: "long",
         day: "numeric",
-        month: "long"
+        month: "long",
+        year: "numeric"
     });
 
 
@@ -77,102 +117,377 @@ function saveHabits() {
 
 
 
-function renderHabits() {
+function calculateStreak(completedDates) {
 
-    habitCard.innerHTML = "";
+    let streak = 0;
 
-    
+    let daysAgo = completedDates.includes(today) ? 0 : 1;
 
-    if (habits.length === 0) {
+    while (completedDates.includes(getDateString(daysAgo))) {
 
-        habitCard.innerHTML = `
-            <div class="empty-state">
-                <h3>🌱 No habits yet!</h3>
-                <p>Add your first habit and start your journey.</p>
-            </div>
-        `;
+        streak++;
+
+        daysAgo++;
 
     }
 
-    
-
-    habits.forEach(function(ele) {
-
-        let isCompleted = ele.completedDates.includes(today);
-
-        habitCard.innerHTML += `
-
-            <div class="card ${isCompleted ? "completed" : ""}">
-
-                <div class="ca">
-
-                    <span>${ele.emoji}</span>
-
-                    <h3>${ele.name}</h3>
-
-                </div>
-
-                <div class="myBtn">
-
-                    <button
-                        data-complete-id="${ele.id}"
-                        class="${isCompleted ? "undo-btn" : "complete-btn"}">
-
-                        ${isCompleted ? "Undo" : "Complete"}
-
-                    </button>
-
-                    <button data-id="${ele.id}">
-                        Delete
-                    </button>
-
-                </div>
-
-            </div>
-
-        `;
-
-    });
-
-
-    
-
-    let completedCount = habits.filter(function(habit) {
-
-        return habit.completedDates.includes(today);
-
-    }).length;
-
-
-    doneCount.textContent = `${completedCount}/${habits.length}`;
+    return streak;
 
 }
 
 
 
 
-renderHabits();
+function getLastSevenDays() {
+
+    const dates = [];
+
+    for (let i = 6; i >= 0; i--) {
+
+        dates.push(getDateString(i));
+
+    }
+
+    return dates;
+
+}
 
 
 
 
-let emojibtn = document.querySelectorAll(".emoji-btn");
+function calculateWeeklyProgress() {
 
-let selectedEmoji = "🌱";
+    const dates = getLastSevenDays();
 
-emojibtn.forEach(function(e) {
+    const weeklyData = dates.map(function(date) {
 
-    e.addEventListener("click", function() {
+        const completedCount = habits.filter(function(habit) {
 
-        emojibtn.forEach(function(i) {
+            return habit.completedDates.includes(date);
 
-            i.classList.remove("selected");
+        }).length;
+
+        const percentage = habits.length === 0
+            ? 0
+            : Math.round((completedCount / habits.length) * 100);
+
+        return {
+            date: date,
+            percentage: percentage
+        };
+
+    });
+
+    return weeklyData;
+
+}
+
+
+
+
+function renderWeeklyChart() {
+
+    weeklyChart.innerHTML = "";
+
+    const weeklyData = calculateWeeklyProgress();
+
+    weeklyData.forEach(function(day) {
+
+        const dateObject = new Date(day.date + "T12:00:00");
+
+        const dayName = dateObject.toLocaleDateString("en-US", {
+            weekday: "short"
+        });
+
+        const isToday = day.date === today;
+
+
+       
+
+        const chartDay = document.createElement("div");
+
+        chartDay.className = "chart-day";
+
+
+       
+
+        const barContainer = document.createElement("div");
+
+        barContainer.className = "bar-container";
+
+
+       
+
+        const bar = document.createElement("div");
+
+        bar.className = `bar ${isToday ? "today-bar" : ""}`;
+
+        bar.style.height = `${day.percentage}%`;
+
+        bar.title = `${day.percentage}% completed`;
+
+        barContainer.appendChild(bar);
+
+
+        
+
+        const percentage = document.createElement("p");
+
+        percentage.className = "percentage";
+
+        percentage.textContent = `${day.percentage}%`;
+
+
+       
+
+        const dayLabel = document.createElement("p");
+
+        dayLabel.textContent = dayName;
+
+        if (isToday) {
+
+            dayLabel.classList.add("today-label");
+
+        }
+
+
+        chartDay.append(
+            barContainer,
+            percentage,
+            dayLabel
+        );
+
+        weeklyChart.appendChild(chartDay);
+
+    });
+
+}
+
+
+
+function updateSummary() {
+
+
+    
+
+    const completedCount = habits.filter(function(habit) {
+
+        return habit.completedDates.includes(today);
+
+    }).length;
+
+    doneCount.textContent = `${completedCount}/${habits.length}`;
+
+
+
+    const streaks = habits.map(function(habit) {
+
+        return calculateStreak(habit.completedDates);
+
+    });
+
+    const highestStreak = streaks.length > 0
+        ? Math.max(...streaks)
+        : 0;
+
+    bestStreak.textContent = `${highestStreak} days`;
+
+
+   
+
+    const weeklyData = calculateWeeklyProgress();
+
+    const totalPercentage = weeklyData.reduce(function(total, day) {
+
+        return total + day.percentage;
+
+    }, 0);
+
+    const averagePercentage = habits.length === 0
+        ? 0
+        : Math.round(totalPercentage / 7);
+
+    weeklyRate.textContent = `${averagePercentage}%`;
+
+}
+
+
+
+
+let selectedFilter = "all";
+
+
+function getFilteredHabits() {
+
+    if (selectedFilter === "done") {
+
+        return habits.filter(function(habit) {
+
+            return habit.completedDates.includes(today);
 
         });
 
-        e.classList.add("selected");
+    }
 
-        selectedEmoji = e.getAttribute("data-emoji");
+    else if (selectedFilter === "pending") {
+
+        return habits.filter(function(habit) {
+
+            return !habit.completedDates.includes(today);
+
+        });
+
+    }
+
+    return habits;
+
+}
+
+
+
+
+function renderHabits() {
+
+    habitCard.innerHTML = "";
+
+    const filteredHabits = getFilteredHabits();
+
+
+    
+
+    if (filteredHabits.length === 0) {
+
+        const message = habits.length === 0
+            ? "🌱 No habits yet! Add your first habit."
+            : "No habits found for this filter.";
+
+        const emptyState = document.createElement("div");
+
+        emptyState.className = "empty-state";
+
+        const heading = document.createElement("h3");
+
+        heading.textContent = message;
+
+        emptyState.appendChild(heading);
+
+        habitCard.appendChild(emptyState);
+
+    }
+
+
+    
+
+    filteredHabits.forEach(function(ele) {
+
+        const isCompleted = ele.completedDates.includes(today);
+
+        const currentStreak = calculateStreak(ele.completedDates);
+
+
+        const card = document.createElement("div");
+
+        card.className = `card ${isCompleted ? "completed" : ""}`;
+
+
+        
+
+        const habitInfo = document.createElement("div");
+
+        habitInfo.className = "ca";
+
+
+        const emoji = document.createElement("span");
+
+        emoji.textContent = ele.emoji;
+
+
+        const name = document.createElement("h3");
+
+        name.textContent = ele.name;
+
+
+        habitInfo.append(emoji, name);
+
+
+       
+
+        const streakInfo = document.createElement("p");
+
+        streakInfo.className = "habit-streak";
+
+        streakInfo.textContent = `🔥 ${currentStreak} day streak`;
+
+
+       
+
+        const buttons = document.createElement("div");
+
+        buttons.className = "myBtn";
+
+
+        
+
+        const completeBtn = document.createElement("button");
+
+        completeBtn.setAttribute("data-complete-id", ele.id);
+
+        completeBtn.className = isCompleted
+            ? "undo-btn"
+            : "complete-btn";
+
+        completeBtn.textContent = isCompleted
+            ? "Undo"
+            : "Complete";
+
+
+      
+
+        const deleteBtn = document.createElement("button");
+
+        deleteBtn.setAttribute("data-id", ele.id);
+
+        deleteBtn.textContent = "Delete";
+
+
+        buttons.append(completeBtn, deleteBtn);
+
+
+        card.append(
+            habitInfo,
+            streakInfo,
+            buttons
+        );
+
+        habitCard.appendChild(card);
+
+    });
+
+
+    updateSummary();
+
+    renderWeeklyChart();
+
+}
+
+
+
+let selectedEmoji = "🌱";
+
+
+emojiButtons.forEach(function(button) {
+
+    button.addEventListener("click", function() {
+
+        emojiButtons.forEach(function(item) {
+
+            item.classList.remove("selected");
+
+        });
+
+        button.classList.add("selected");
+
+        selectedEmoji = button.getAttribute("data-emoji");
 
     });
 
@@ -180,65 +495,65 @@ emojibtn.forEach(function(e) {
 
 
 
-
 function addHabit() {
 
-    let newHabit = newHabitInput.value.trim();
+    const newHabit = newHabitInput.value.trim();
+
+
 
 
     if (newHabit === "") {
 
         alert("Enter new habit name");
 
+        return;
+
     }
 
-    else if (habits.some(function(ele) {
+
+   
+    const duplicate = habits.some(function(ele) {
 
         return ele.name.toLowerCase() === newHabit.toLowerCase();
 
-    })) {
+    });
 
-        alert("Already present in the list");
+    if (duplicate) {
 
-    }
+        alert("Habit already exists!");
 
-    else {
-
-        let newObj = {
-
-            id: Date.now(),
-
-            name: newHabit,
-
-            emoji: selectedEmoji,
-
-            completedDates: []
-
-        };
-
-
-        habits.push(newObj);
-
-        saveHabits();
-
-        renderHabits();
-
-        newHabitInput.value = "";
+        return;
 
     }
+
+
+    
+
+    const newObj = {
+
+        id: Date.now(),
+
+        name: newHabit,
+
+        emoji: selectedEmoji,
+
+        completedDates: []
+
+    };
+
+
+    habits.push(newObj);
+
+    saveHabits();
+
+    newHabitInput.value = "";
+
+    renderHabits();
 
 }
 
 
-
-
-myBtn.addEventListener("click", function() {
-
-    addHabit();
-
-});
-
-
+myBtn.addEventListener("click", addHabit);
 
 
 newHabitInput.addEventListener("keydown", function(e) {
@@ -253,24 +568,26 @@ newHabitInput.addEventListener("keydown", function(e) {
 
 
 
-
 habitCard.addEventListener("click", function(e) {
 
 
-    
+   
 
-    let completeBtn = e.target.closest("[data-complete-id]");
+    const completeBtn = e.target.closest("[data-complete-id]");
 
     if (completeBtn) {
 
-        let id = Number(completeBtn.getAttribute("data-complete-id"));
+        const id = Number(
+            completeBtn.getAttribute("data-complete-id")
+        );
 
+        const selectedHabit = habits.find(function(habit) {
 
-        let selectedHabit = habits.find(function(hab) {
-
-            return hab.id === id;
+            return habit.id === id;
 
         });
+
+        if (!selectedHabit) return;
 
 
         if (selectedHabit.completedDates.includes(today)) {
@@ -295,22 +612,23 @@ habitCard.addEventListener("click", function(e) {
 
         renderHabits();
 
+        return;
+
     }
 
 
     
-
-    let deleteBtn = e.target.closest("[data-id]");
+    const deleteBtn = e.target.closest("[data-id]");
 
     if (deleteBtn) {
 
-        let id = Number(deleteBtn.getAttribute("data-id"));
-
-
-        let confirmDelete = confirm(
-            "Are you sure you want to delete this habit?"
+        const id = Number(
+            deleteBtn.getAttribute("data-id")
         );
 
+        const confirmDelete = confirm(
+            "Are you sure you want to delete this habit?"
+        );
 
         if (confirmDelete) {
 
@@ -319,7 +637,6 @@ habitCard.addEventListener("click", function(e) {
                 return habit.id !== id;
 
             });
-
 
             saveHabits();
 
@@ -334,19 +651,33 @@ habitCard.addEventListener("click", function(e) {
 
 
 
+filterButtons.forEach(function(button) {
+
+    button.addEventListener("click", function() {
+
+        selectedFilter = button.getAttribute("data-filter");
+
+
+        filterButtons.forEach(function(item) {
+
+            item.classList.remove("active");
+
+        });
+
+        button.classList.add("active");
+
+
+        renderHabits();
+
+    });
+
+});
+
+
+
 async function loadDailyQuote() {
 
-    let quoteText = document.getElementById("quoteText");
-
-    let quoteAuthor = document.getElementById("quoteAuthor");
-
-
-    quoteText.textContent = "Loading...";
-
-    quoteAuthor.textContent = "";
-
-
-    let fallbackQuotes = [
+    const fallbackQuotes = [
 
         {
             quote: "Success is the sum of small efforts repeated day in and day out.",
@@ -368,10 +699,11 @@ async function loadDailyQuote() {
 
     try {
 
-        let response = await fetch(
+        quoteText.textContent = "Loading...";
+
+        const response = await fetch(
             "https://dummyjson.com/quotes/random"
         );
-
 
         if (!response.ok) {
 
@@ -379,9 +711,7 @@ async function loadDailyQuote() {
 
         }
 
-
-        let data = await response.json();
-
+        const data = await response.json();
 
         quoteText.textContent = data.quote;
 
@@ -393,11 +723,9 @@ async function loadDailyQuote() {
 
         console.log("Quote API error:", error);
 
-
-        let randomQuote = fallbackQuotes[
+        const randomQuote = fallbackQuotes[
             Math.floor(Math.random() * fallbackQuotes.length)
         ];
-
 
         quoteText.textContent = randomQuote.quote;
 
@@ -409,5 +737,7 @@ async function loadDailyQuote() {
 
 
 
+
+renderHabits();
 
 loadDailyQuote();
