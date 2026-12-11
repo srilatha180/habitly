@@ -15,6 +15,12 @@
             <h3>🌱&nbsp;&nbsp;Habitly</h3>
             <p id="currentDate"></p>
         </div>
+
+        <button type="button" id="themeToggle"
+                class="theme-toggle"
+                aria-label="Switch to dark mode">
+            🌙
+        </button>
     </header>
 
     <main>
@@ -54,7 +60,7 @@
             </div>
         </section>
 
-       
+        
         <section class="weekly-section">
             <h2>📊 Weekly Progress</h2>
             <div id="weeklyChart" class="weekly-chart"></div>
@@ -65,49 +71,67 @@
 
             <h2>My Habits</h2>
 
-           
             <div class="user m-3">
 
                 <h2>Add New Habit</h2>
+
+                <label for="newHabit">Habit Name</label>
 
                 <input
                     type="text"
                     id="newHabit"
                     placeholder="Enter habit name"
+                    maxlength="50"
                 >
+
+                <p class="emoji-label">Choose Emoji</p>
 
                 <div class="emoji-container">
 
-                    <button type="button" data-emoji="💧" class="emoji-btn">💧</button>
-                    <button type="button" data-emoji="📚" class="emoji-btn">📚</button>
-                    <button type="button" data-emoji="🏃" class="emoji-btn">🏃</button>
-                    <button type="button" data-emoji="🧘" class="emoji-btn">🧘</button>
-                    <button type="button" data-emoji="🌱" class="emoji-btn selected">🌱</button>
+                    <button type="button" data-emoji="💧"
+                        class="emoji-btn" aria-pressed="false">💧</button>
+
+                    <button type="button" data-emoji="📚"
+                        class="emoji-btn" aria-pressed="false">📚</button>
+
+                    <button type="button" data-emoji="🏃"
+                        class="emoji-btn" aria-pressed="false">🏃</button>
+
+                    <button type="button" data-emoji="🧘"
+                        class="emoji-btn" aria-pressed="false">🧘</button>
+
+                    <button type="button" data-emoji="🌱"
+                        class="emoji-btn selected" aria-pressed="true">🌱</button>
 
                 </div>
 
                 <button type="button" id="myBtn">Add Habit</button>
 
+                <p id="formMessage" role="status"></p>
+
             </div>
 
-           
+            
             <div class="filter-container">
 
-                <button class="filter-btn active" data-filter="all">
+                <button class="filter-btn active"
+                    data-filter="all" aria-pressed="true">
                     All
                 </button>
 
-                <button class="filter-btn" data-filter="done">
+                <button class="filter-btn"
+                    data-filter="done" aria-pressed="false">
                     Done Today
                 </button>
 
-                <button class="filter-btn" data-filter="pending">
+                <button class="filter-btn"
+                    data-filter="pending" aria-pressed="false">
                     Pending
                 </button>
 
             </div>
 
-            
+           
             <div class="habits-card" id="habitCard"></div>
 
         </section>
@@ -117,6 +141,7 @@
     <footer>
         <div class="final">
             <p>Built with the CodGen Frontend Internship | codgen.in</p>
+            <p>Keep growing, one habit at a time 🌱</p>
         </div>
     </footer>
 

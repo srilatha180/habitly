@@ -2,12 +2,90 @@
 
 
 const defaultHabits = [
-    { id: 1, name: "Drink water", emoji: "💧", completedDates: [] },
-    { id: 2, name: "Reading Books", emoji: "📚", completedDates: [] },
-    { id: 3, name: "Exercise", emoji: "🏃", completedDates: [] },
-    { id: 4, name: "Meditation", emoji: "🧘", completedDates: [] },
-    { id: 5, name: "Learn Coding", emoji: "🌱", completedDates: [] }
+    {
+        id: 1,
+        name: "Drink Water",
+        emoji: "💧",
+        completedDates: []
+    },
+    {
+        id: 2,
+        name: "Reading Books",
+        emoji: "📚",
+        completedDates: []
+    },
+    {
+        id: 3,
+        name: "Exercise",
+        emoji: "🏃",
+        completedDates: []
+    }
 ];
+
+
+
+
+const habitCard = document.getElementById("habitCard");
+
+const newHabit = document.getElementById("newHabit");
+
+const myBtn = document.getElementById("myBtn");
+
+const doneCount = document.getElementById("doneCount");
+
+const bestStreak = document.getElementById("bestStreak");
+
+const weeklyRate = document.getElementById("weeklyRate");
+
+const weeklyChart = document.getElementById("weeklyChart");
+
+const filterButtons = document.querySelectorAll(".filter-btn");
+
+const emojiButtons = document.querySelectorAll(".emoji-btn");
+
+const quoteText = document.getElementById("quoteText");
+
+const quoteAuthor = document.getElementById("quoteAuthor");
+
+const currentDate = document.getElementById("currentDate");
+
+const themeToggle = document.getElementById("themeToggle");
+
+const formMessage = document.getElementById("formMessage");
+
+
+
+
+function getDateString(daysAgo = 0) {
+
+    const date = new Date();
+
+    date.setDate(date.getDate() - daysAgo);
+
+    const year = date.getFullYear();
+
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+
+}
+
+const today = getDateString();
+
+currentDate.textContent = new Date().toLocaleDateString(
+    "en-IN",
+    {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    }
+);
+
+
+
 
 let habits = defaultHabits.map(habit => ({
     ...habit,
@@ -34,7 +112,11 @@ try {
             )
         ) {
 
-            habits = parsedHabits;
+            habits = parsedHabits.map(habit => ({
+                ...habit,
+                id: Number(habit.id),
+                completedDates: [...habit.completedDates]
+            }));
 
         }
 
@@ -42,60 +124,9 @@ try {
 
 } catch (error) {
 
-    console.log("Unable to load habits:", error);
+    console.log("LocalStorage loading error:", error);
 
 }
-
-
-
-
-const habitCard = document.getElementById("habitCard");
-
-const myBtn = document.getElementById("myBtn");
-
-const newHabitInput = document.getElementById("newHabit");
-
-const doneCount = document.getElementById("doneCount");
-
-const bestStreak = document.getElementById("bestStreak");
-
-const weeklyRate = document.getElementById("weeklyRate");
-
-const weeklyChart = document.getElementById("weeklyChart");
-
-const filterButtons = document.querySelectorAll(".filter-btn");
-
-const emojiButtons = document.querySelectorAll(".emoji-btn");
-
-const quoteText = document.getElementById("quoteText");
-
-const quoteAuthor = document.getElementById("quoteAuthor");
-
-
-
-
-function getDateString(daysAgo) {
-
-    const d = new Date();
-
-    d.setDate(d.getDate() - daysAgo);
-
-    return d.toLocaleDateString("en-CA");
-
-}
-
-const today = getDateString(0);
-
-
-document.getElementById("currentDate").textContent =
-    new Date().toLocaleDateString("en-IN", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric"
-    });
-
-
 
 
 function saveHabits() {
@@ -108,11 +139,96 @@ function saveHabits() {
 
         console.log("Unable to save habits:", error);
 
-        alert("Unable to save your habits!");
+        alert("Unable to save habits. Check browser storage.");
 
     }
 
 }
+
+
+
+
+function applyTheme(theme) {
+
+    document.documentElement.dataset.theme = theme;
+
+    if (theme === "dark") {
+
+        themeToggle.textContent = "☀️";
+
+        themeToggle.setAttribute(
+            "aria-label",
+            "Switch to light mode"
+        );
+
+    } else {
+
+        themeToggle.textContent = "🌙";
+
+        themeToggle.setAttribute(
+            "aria-label",
+            "Switch to dark mode"
+        );
+
+    }
+
+}
+
+
+function loadTheme() {
+
+    let savedTheme = null;
+
+    try {
+
+        savedTheme = localStorage.getItem("habitly-theme");
+
+    } catch (error) {
+
+        console.log("Theme loading error:", error);
+
+    }
+
+    if (savedTheme === "dark" || savedTheme === "light") {
+
+        applyTheme(savedTheme);
+
+    } else {
+
+        const systemDark = window.matchMedia(
+            "(prefers-color-scheme: dark)"
+        ).matches;
+
+        applyTheme(systemDark ? "dark" : "light");
+
+    }
+
+}
+
+
+themeToggle.addEventListener("click", function () {
+
+    const currentTheme =
+        document.documentElement.dataset.theme;
+
+    const newTheme =
+        currentTheme === "dark" ? "light" : "dark";
+
+    applyTheme(newTheme);
+
+    try {
+
+        localStorage.setItem("habitly-theme", newTheme);
+
+    } catch (error) {
+
+        console.log("Theme saving error:", error);
+
+    }
+
+});
+
+loadTheme();
 
 
 
@@ -138,50 +254,34 @@ function calculateStreak(completedDates) {
 
 
 
-function getLastSevenDays() {
+function calculateWeeklyProgress() {
 
-    const dates = [];
+    const weeklyData = [];
 
     for (let i = 6; i >= 0; i--) {
 
-        dates.push(getDateString(i));
+        const date = getDateString(i);
 
-    }
+        const completedCount = habits.filter(habit =>
 
-    return dates;
+            habit.completedDates.includes(date)
 
-}
-
-
-
-
-function calculateWeeklyProgress() {
-
-    const dates = getLastSevenDays();
-
-    const weeklyData = dates.map(function(date) {
-
-        const completedCount = habits.filter(function(habit) {
-
-            return habit.completedDates.includes(date);
-
-        }).length;
+        ).length;
 
         const percentage = habits.length === 0
             ? 0
             : Math.round((completedCount / habits.length) * 100);
 
-        return {
+        weeklyData.push({
             date: date,
             percentage: percentage
-        };
+        });
 
-    });
+    }
 
     return weeklyData;
 
 }
-
 
 
 
@@ -191,54 +291,51 @@ function renderWeeklyChart() {
 
     const weeklyData = calculateWeeklyProgress();
 
-    weeklyData.forEach(function(day) {
+    weeklyData.forEach(function (day) {
 
-        const dateObject = new Date(day.date + "T12:00:00");
+        const date = new Date(day.date + "T12:00:00");
 
-        const dayName = dateObject.toLocaleDateString("en-US", {
-            weekday: "short"
-        });
+        const dayName = date.toLocaleDateString(
+            "en-US",
+            { weekday: "short" }
+        );
 
         const isToday = day.date === today;
-
-
-       
 
         const chartDay = document.createElement("div");
 
         chartDay.className = "chart-day";
 
-
-       
-
         const barContainer = document.createElement("div");
 
         barContainer.className = "bar-container";
 
-
-       
-
         const bar = document.createElement("div");
 
-        bar.className = `bar ${isToday ? "today-bar" : ""}`;
+        bar.className = "bar";
 
-        bar.style.height = `${day.percentage}%`;
+        if (isToday) {
+
+            bar.classList.add("today-bar");
+
+        }
+
+        bar.style.height = "0%";
 
         bar.title = `${day.percentage}% completed`;
 
+        bar.setAttribute(
+            "aria-label",
+            `${dayName}: ${day.percentage}% completed`
+        );
+
         barContainer.appendChild(bar);
-
-
-        
 
         const percentage = document.createElement("p");
 
         percentage.className = "percentage";
 
         percentage.textContent = `${day.percentage}%`;
-
-
-       
 
         const dayLabel = document.createElement("p");
 
@@ -250,7 +347,6 @@ function renderWeeklyChart() {
 
         }
 
-
         chartDay.append(
             barContainer,
             percentage,
@@ -259,55 +355,78 @@ function renderWeeklyChart() {
 
         weeklyChart.appendChild(chartDay);
 
+      
+
+        requestAnimationFrame(function () {
+
+            bar.style.height = `${day.percentage}%`;
+
+        });
+
     });
 
 }
 
 
 
+
+let previousBestStreak = null;
+
 function updateSummary() {
+
+    const completedCount = habits.filter(habit =>
+
+        habit.completedDates.includes(today)
+
+    ).length;
+
+    doneCount.textContent =
+        `${completedCount}/${habits.length}`;
+
+
+    const streakValues = habits.map(habit =>
+
+        calculateStreak(habit.completedDates)
+
+    );
+
+    const highestStreak = streakValues.length > 0
+        ? Math.max(...streakValues)
+        : 0;
 
 
     
 
-    const completedCount = habits.filter(function(habit) {
+    if (
+        previousBestStreak !== null &&
+        previousBestStreak !== highestStreak
+    ) {
 
-        return habit.completedDates.includes(today);
+        bestStreak.classList.remove("streak-bump");
 
-    }).length;
+        void bestStreak.offsetWidth;
 
-    doneCount.textContent = `${completedCount}/${habits.length}`;
+        bestStreak.classList.add("streak-bump");
 
+    }
 
-
-    const streaks = habits.map(function(habit) {
-
-        return calculateStreak(habit.completedDates);
-
-    });
-
-    const highestStreak = streaks.length > 0
-        ? Math.max(...streaks)
-        : 0;
+    previousBestStreak = highestStreak;
 
     bestStreak.textContent = `${highestStreak} days`;
 
 
-   
-
     const weeklyData = calculateWeeklyProgress();
 
-    const totalPercentage = weeklyData.reduce(function(total, day) {
+    const total = weeklyData.reduce(
+        (sum, day) => sum + day.percentage,
+        0
+    );
 
-        return total + day.percentage;
-
-    }, 0);
-
-    const averagePercentage = habits.length === 0
+    const average = habits.length === 0
         ? 0
-        : Math.round(totalPercentage / 7);
+        : Math.round(total / 7);
 
-    weeklyRate.textContent = `${averagePercentage}%`;
+    weeklyRate.textContent = `${average}%`;
 
 }
 
@@ -316,26 +435,25 @@ function updateSummary() {
 
 let selectedFilter = "all";
 
-
 function getFilteredHabits() {
 
     if (selectedFilter === "done") {
 
-        return habits.filter(function(habit) {
+        return habits.filter(habit =>
 
-            return habit.completedDates.includes(today);
+            habit.completedDates.includes(today)
 
-        });
+        );
 
     }
 
-    else if (selectedFilter === "pending") {
+    if (selectedFilter === "pending") {
 
-        return habits.filter(function(habit) {
+        return habits.filter(habit =>
 
-            return !habit.completedDates.includes(today);
+            !habit.completedDates.includes(today)
 
-        });
+        );
 
     }
 
@@ -346,20 +464,15 @@ function getFilteredHabits() {
 
 
 
+const previousStreaks = new Map();
+
 function renderHabits() {
 
     habitCard.innerHTML = "";
 
     const filteredHabits = getFilteredHabits();
 
-
-    
-
     if (filteredHabits.length === 0) {
-
-        const message = habits.length === 0
-            ? "🌱 No habits yet! Add your first habit."
-            : "No habits found for this filter.";
 
         const emptyState = document.createElement("div");
 
@@ -367,7 +480,9 @@ function renderHabits() {
 
         const heading = document.createElement("h3");
 
-        heading.textContent = message;
+        heading.textContent = habits.length === 0
+            ? "🌱 No habits yet! Add your first habit."
+            : "No habits found for this filter.";
 
         emptyState.appendChild(heading);
 
@@ -376,61 +491,79 @@ function renderHabits() {
     }
 
 
-    
+    filteredHabits.forEach(function (ele) {
 
-    filteredHabits.forEach(function(ele) {
+        const isCompleted =
+            ele.completedDates.includes(today);
 
-        const isCompleted = ele.completedDates.includes(today);
+        const currentStreak =
+            calculateStreak(ele.completedDates);
 
-        const currentStreak = calculateStreak(ele.completedDates);
+        const previousStreak =
+            previousStreaks.get(ele.id);
 
 
         const card = document.createElement("div");
 
-        card.className = `card ${isCompleted ? "completed" : ""}`;
+        card.className = "card";
 
+        if (isCompleted) {
 
-        
+            card.classList.add("completed");
+
+        }
+
 
         const habitInfo = document.createElement("div");
 
         habitInfo.className = "ca";
 
-
         const emoji = document.createElement("span");
 
         emoji.textContent = ele.emoji;
-
 
         const name = document.createElement("h3");
 
         name.textContent = ele.name;
 
-
         habitInfo.append(emoji, name);
 
-
-       
 
         const streakInfo = document.createElement("p");
 
         streakInfo.className = "habit-streak";
 
-        streakInfo.textContent = `🔥 ${currentStreak} day streak`;
+        streakInfo.textContent =
+            `🔥 ${currentStreak} day streak`;
 
 
-       
+        
+
+        if (
+            previousStreak !== undefined &&
+            previousStreak !== currentStreak
+        ) {
+
+            streakInfo.classList.add("streak-bump");
+
+        }
+
+        previousStreaks.set(ele.id, currentStreak);
+
 
         const buttons = document.createElement("div");
 
         buttons.className = "myBtn";
 
 
-        
-
         const completeBtn = document.createElement("button");
 
-        completeBtn.setAttribute("data-complete-id", ele.id);
+        completeBtn.type = "button";
+
+        completeBtn.setAttribute(
+            "data-complete-id",
+            ele.id
+        );
 
         completeBtn.className = isCompleted
             ? "undo-btn"
@@ -441,9 +574,9 @@ function renderHabits() {
             : "Complete";
 
 
-      
-
         const deleteBtn = document.createElement("button");
+
+        deleteBtn.type = "button";
 
         deleteBtn.setAttribute("data-id", ele.id);
 
@@ -451,7 +584,6 @@ function renderHabits() {
 
 
         buttons.append(completeBtn, deleteBtn);
-
 
         card.append(
             habitInfo,
@@ -472,20 +604,24 @@ function renderHabits() {
 
 
 
+
 let selectedEmoji = "🌱";
 
+emojiButtons.forEach(function (button) {
 
-emojiButtons.forEach(function(button) {
+    button.addEventListener("click", function () {
 
-    button.addEventListener("click", function() {
+        emojiButtons.forEach(function (btn) {
 
-        emojiButtons.forEach(function(item) {
+            btn.classList.remove("selected");
 
-            item.classList.remove("selected");
+            btn.setAttribute("aria-pressed", "false");
 
         });
 
         button.classList.add("selected");
+
+        button.setAttribute("aria-pressed", "true");
 
         selectedEmoji = button.getAttribute("data-emoji");
 
@@ -495,45 +631,53 @@ emojiButtons.forEach(function(button) {
 
 
 
+
+function showMessage(message, isError = false) {
+
+    formMessage.textContent = message;
+
+    formMessage.classList.toggle("error", isError);
+
+}
+
+
 function addHabit() {
 
-    const newHabit = newHabitInput.value.trim();
+    const habitName = newHabit.value.trim();
 
+    if (habitName === "") {
 
+        showMessage("Please enter habit name.", true);
 
-
-    if (newHabit === "") {
-
-        alert("Enter new habit name");
+        newHabit.focus();
 
         return;
 
     }
 
 
-   
-    const duplicate = habits.some(function(ele) {
+    const duplicate = habits.some(habit =>
 
-        return ele.name.toLowerCase() === newHabit.toLowerCase();
+        habit.name.toLowerCase() === habitName.toLowerCase()
 
-    });
+    );
 
     if (duplicate) {
 
-        alert("Habit already exists!");
+        showMessage("Habit already exists!", true);
+
+        newHabit.focus();
 
         return;
 
     }
 
 
-    
-
-    const newObj = {
+    const newHabitObj = {
 
         id: Date.now(),
 
-        name: newHabit,
+        name: habitName,
 
         emoji: selectedEmoji,
 
@@ -542,23 +686,39 @@ function addHabit() {
     };
 
 
-    habits.push(newObj);
+    habits.push(newHabitObj);
 
     saveHabits();
 
-    newHabitInput.value = "";
+    newHabit.value = "";
+
+    showMessage("Habit added successfully!");
+
+    selectedFilter = "all";
+
+    filterButtons.forEach(function (button) {
+
+        const active =
+            button.dataset.filter === "all";
+
+        button.classList.toggle("active", active);
+
+        button.setAttribute("aria-pressed", String(active));
+
+    });
 
     renderHabits();
+
+    newHabit.focus();
 
 }
 
 
 myBtn.addEventListener("click", addHabit);
 
+newHabit.addEventListener("keydown", function (event) {
 
-newHabitInput.addEventListener("keydown", function(e) {
-
-    if (e.key === "Enter") {
+    if (event.key === "Enter") {
 
         addHabit();
 
@@ -568,12 +728,12 @@ newHabitInput.addEventListener("keydown", function(e) {
 
 
 
-habitCard.addEventListener("click", function(e) {
 
+habitCard.addEventListener("click", function (event) {
 
-   
+    const completeBtn =
+        event.target.closest("[data-complete-id]");
 
-    const completeBtn = e.target.closest("[data-complete-id]");
 
     if (completeBtn) {
 
@@ -581,29 +741,31 @@ habitCard.addEventListener("click", function(e) {
             completeBtn.getAttribute("data-complete-id")
         );
 
-        const selectedHabit = habits.find(function(habit) {
+        const selectedHabit = habits.find(habit =>
 
-            return habit.id === id;
+            habit.id === id
 
-        });
+        );
 
         if (!selectedHabit) return;
 
 
-        if (selectedHabit.completedDates.includes(today)) {
+        const isFinishing =
+            !selectedHabit.completedDates.includes(today);
 
-            selectedHabit.completedDates =
-                selectedHabit.completedDates.filter(function(date) {
 
-                    return date !== today;
-
-                });
-
-        }
-
-        else {
+        if (isFinishing) {
 
             selectedHabit.completedDates.push(today);
+
+        } else {
+
+            selectedHabit.completedDates =
+                selectedHabit.completedDates.filter(date =>
+
+                    date !== today
+
+                );
 
         }
 
@@ -612,13 +774,29 @@ habitCard.addEventListener("click", function(e) {
 
         renderHabits();
 
+
+       
+
+        if (isFinishing) {
+
+            const updatedButton = habitCard.querySelector(
+                `[data-complete-id="${id}"]`
+            );
+
+            if (updatedButton) {
+
+                updatedButton.classList.add("pop");
+
+            }
+
+        }
+
         return;
 
     }
 
 
-    
-    const deleteBtn = e.target.closest("[data-id]");
+    const deleteBtn = event.target.closest("[data-id]");
 
     if (deleteBtn) {
 
@@ -632,11 +810,13 @@ habitCard.addEventListener("click", function(e) {
 
         if (confirmDelete) {
 
-            habits = habits.filter(function(habit) {
+            habits = habits.filter(habit =>
 
-                return habit.id !== id;
+                habit.id !== id
 
-            });
+            );
+
+            previousStreaks.delete(id);
 
             saveHabits();
 
@@ -651,21 +831,21 @@ habitCard.addEventListener("click", function(e) {
 
 
 
-filterButtons.forEach(function(button) {
+filterButtons.forEach(function (button) {
 
-    button.addEventListener("click", function() {
+    button.addEventListener("click", function () {
 
-        selectedFilter = button.getAttribute("data-filter");
+        selectedFilter = button.dataset.filter;
 
+        filterButtons.forEach(function (btn) {
 
-        filterButtons.forEach(function(item) {
+            const active = btn === button;
 
-            item.classList.remove("active");
+            btn.classList.toggle("active", active);
+
+            btn.setAttribute("aria-pressed", String(active));
 
         });
-
-        button.classList.add("active");
-
 
         renderHabits();
 
@@ -675,18 +855,19 @@ filterButtons.forEach(function(button) {
 
 
 
+
 async function loadDailyQuote() {
 
     const fallbackQuotes = [
 
         {
-            quote: "Success is the sum of small efforts repeated day in and day out.",
-            author: "Robert Collier"
+            quote: "Small steps every day lead to big results.",
+            author: "Unknown"
         },
 
         {
-            quote: "Small steps every day lead to big results.",
-            author: "Unknown"
+            quote: "Success is the sum of small efforts repeated day in and day out.",
+            author: "Robert Collier"
         },
 
         {
@@ -707,7 +888,7 @@ async function loadDailyQuote() {
 
         if (!response.ok) {
 
-            throw new Error("Failed to fetch quote");
+            throw new Error("Quote API failed");
 
         }
 
@@ -717,9 +898,7 @@ async function loadDailyQuote() {
 
         quoteAuthor.textContent = "- " + data.author;
 
-    }
-
-    catch (error) {
+    } catch (error) {
 
         console.log("Quote API error:", error);
 
